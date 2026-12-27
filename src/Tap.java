@@ -61,7 +61,7 @@ public class Tap extends Service {
  started=true;
  if(i!=null&&i.getBooleanExtra("shizuku",false)){
  try{
- args=new Shizuku.UserServiceArgs(new ComponentName(this,Bridge.class)).daemon(false).processNameSuffix("touch").version(66);
+ args=new Shizuku.UserServiceArgs(new ComponentName(this,Bridge.class)).daemon(false).processNameSuffix("touch").version(67);
  Shizuku.bindUserService(args,link);
  h.postDelayed(()->{if(!ready&&!closed){toast("Shizuku did not respond");stopSelf();}},15000);
  }catch(Throwable e){toast("Start Shizuku and allow Pararel Clicker");stopSelf();}
@@ -162,8 +162,7 @@ public class Tap extends Service {
  EditText delayField,durationField;
  String timingTag;
  void commitField(EditText field,String key){
-  int value=Variation.parseDelay(field.getText().toString());
-  if(value<5)return;
+  int value=Main.normalizeMs(field);
   if(value==Main.defaultMs(this,key))prefs.remove(key+timingTag);
   else prefs.putInt(key+timingTag,value);
  }
@@ -322,7 +321,6 @@ public class Tap extends Service {
  int ms=prefs.getInt(key+v.getTag(),0);
  return ms>=5?ms:Main.defaultMs(this,key);
  }
- boolean valid(EditText input){return Variation.parseDelay(input.getText().toString())>=5;}
  void choose(View v){
  if(v==hold){
  layout(2);
@@ -330,10 +328,7 @@ public class Tap extends Service {
  }
  layout(3);
  timingTag=v.getTag().toString();
- backRow("Target "+((TextView)v).getText(),b->{
- if(!valid(delayField)||!valid(durationField))toast("Minimum 5 ms. Invalid values ignored.");
- toolbar();
- });
+ backRow("Target "+((TextView)v).getText(),b->toolbar());
  delayField=timeField("Delay",timingFor(v,"delay"),true);
  durationField=timeField("Press",timingFor(v,"duration"),false);
  LayoutParams p=lp(panel);p.flags&=~LayoutParams.FLAG_NOT_FOCUSABLE;
@@ -351,21 +346,10 @@ public class Tap extends Service {
  input.setContentDescription(title+" in milliseconds, minimum 5");
  input.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Style.accent));
  cell(r,input,1.35f);cell(r,label("ms",13),.6f);
- input.addTextChangedListener(new android.text.TextWatcher(){
- public void beforeTextChanged(CharSequence s,int a,int b,int c){}
- public void onTextChanged(CharSequence s,int a,int b,int c){}
- public void afterTextChanged(android.text.Editable text){
- input.setTextColor(valid(input)?Style.accent:0xffff7278);
- }
- });
+ input.setOnFocusChangeListener((v,focused)->{if(!focused)Main.normalizeMs(input);});
  input.setOnEditorActionListener((field,action,event)->{
  if(action!=android.view.inputmethod.EditorInfo.IME_ACTION_DONE&&action!=android.view.inputmethod.EditorInfo.IME_ACTION_NEXT&&(event==null||event.getKeyCode()!=KeyEvent.KEYCODE_ENTER))return false;
  if(event!=null&&event.getAction()!=KeyEvent.ACTION_DOWN)return true;
- boolean ok=valid(input);
- if(!ok||(!first&&!valid(delayField))){
- EditText bad=ok?delayField:input;
- toast("Minimum 5 ms");bad.requestFocus();bad.selectAll();return true;
- }
  if(first)durationField.requestFocus();else toolbar();
  return true;
  });

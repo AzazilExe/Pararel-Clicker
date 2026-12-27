@@ -7,8 +7,8 @@ final class Variation {
  static int parseDelay(String text){
   try{
    int ms=Integer.parseInt(text);
-   return ms>=5?ms:-1;
-  }catch(NumberFormatException invalid){return -1;}
+   return Math.max(5,ms);
+  }catch(NumberFormatException invalid){return 5;}
  }
  long sampleUs(int baseMs){return (baseMs-5)*1000L+500*rng.nextInt(21);}
  void shift(int radius){

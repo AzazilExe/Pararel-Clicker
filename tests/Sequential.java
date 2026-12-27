@@ -31,7 +31,7 @@ class Sequential {
  trace.clear();loop.start(targets);Thread.sleep(10);loop.stop();Thread.sleep(150);
  assert trace.size()==1&&trace.get(0).startsWith("S");
  }finally{loop.close();}
- for(String invalid:new String[]{"","0","1","2","3","4","-5","5.5","abc","2147483648"})assert Variation.parseDelay(invalid)==-1;
+ for(String invalid:new String[]{"","0","1","2","3","4","-5","5.5","abc","2147483648"})assert Variation.parseDelay(invalid)==5;
  for(int base:new int[]{5,6,17,40,Variation.DEFAULT_MS,99,100,125,1000,Integer.MAX_VALUE}){
  assert Variation.parseDelay(""+base)==base;
  long min=(base-5L)*1000,max=(base+5L)*1000;
