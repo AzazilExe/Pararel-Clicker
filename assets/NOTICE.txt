@@ -1,0 +1,1 @@
+Material Components for Android 1.14.0 • Copyright The Android Open Source Project and The Material Components for Android Authors. Adapted dimension resources and motion parameters for HoldTap. Apache License 2.0.

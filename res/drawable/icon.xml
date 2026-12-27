@@ -1,0 +1,10 @@
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/cursor_bg"/>
+    <foreground android:drawable="@drawable/cursor_fg"/>
+    <monochrome>
+        <vector android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+            <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2.8" android:strokeLineJoin="round"
+                android:pathData="M33.58120,40.19483 A5.4,5.4 0 0 1 40.19483,33.58120 L76.16503,43.21939 A5.4,5.4 0 0 1 76.61431,53.50973 L65.33800,57.61397 Q59,59 57.61397,65.33800 L53.50973,76.61431 A5.4,5.4 0 0 1 43.21939,76.16503 Z"/>
+        </vector>
+    </monochrome>
+</adaptive-icon>
