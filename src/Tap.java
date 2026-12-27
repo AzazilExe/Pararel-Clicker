@@ -61,7 +61,7 @@ public class Tap extends Service {
  started=true;
  if(i!=null&&i.getBooleanExtra("shizuku",false)){
  try{
- args=new Shizuku.UserServiceArgs(new ComponentName(this,Bridge.class)).daemon(false).processNameSuffix("touch").version(64);
+ args=new Shizuku.UserServiceArgs(new ComponentName(this,Bridge.class)).daemon(false).processNameSuffix("touch").version(66);
  Shizuku.bindUserService(args,link);
  h.postDelayed(()->{if(!ready&&!closed){toast("Shizuku did not respond");stopSelf();}},15000);
  }catch(Throwable e){toast("Start Shizuku and allow Pararel Clicker");stopSelf();}
@@ -184,6 +184,13 @@ public class Tap extends Service {
  LinearLayout row(){
  LinearLayout r=new LinearLayout(this);r.setGravity(Gravity.CENTER);panel.addView(r,-1,dp(52));return r;
  }
+ LinearLayout cardRow(){
+ LinearLayout r=row();
+ int gap=dp(52)-dp(48);
+ r.setBackground(new android.graphics.drawable.InsetDrawable(Style.shape(Style.card,dp(22)),dp(2),gap/2,dp(2),gap-gap/2));
+ r.setPadding(0,0,0,0);
+ return r;
+ }
  void cell(LinearLayout r,View item,float weight){
  LinearLayout.LayoutParams spec=new LinearLayout.LayoutParams(0,dp(48),weight);
  spec.setMargins(dp(2),0,dp(2),0);
@@ -268,8 +275,7 @@ public class Tap extends Service {
  void diameterSlider(){
  final int min=24,max=96,value=holdDiameter();
  TextView t=label(value+"dp",13);
- LinearLayout r=row();
- r.setBackground(Style.shape(Style.card,dp(22)));
+ LinearLayout r=cardRow();
  t.setSingleLine(true);t.setAutoSizeTextTypeUniformWithConfiguration(9,13,1,android.util.TypedValue.COMPLEX_UNIT_SP);r.addView(t,dp(46),dp(48));
  SeekBar bar=new Style.Slider(this);bar.setMax((max-min)/2);bar.setProgress((value-min)/2);
  r.setPadding(0,0,dp(8),0);cell(r,bar,1);
@@ -336,8 +342,7 @@ public class Tap extends Service {
  }
  EditText timeField(String title,int value,boolean first){
  EditText input=new EditText(this);
- LinearLayout r=row();
- r.setBackground(Style.shape(Style.card,dp(22)));
+ LinearLayout r=cardRow();
  cell(r,label(title,14),1);
  input.setSingleLine(true);input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
  input.setImeOptions((first?android.view.inputmethod.EditorInfo.IME_ACTION_NEXT:android.view.inputmethod.EditorInfo.IME_ACTION_DONE)|android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);

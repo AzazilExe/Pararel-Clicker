@@ -85,20 +85,15 @@ public class Main extends Activity {
  EditText delayInput,durationInput;
  EditText timingCard(LinearLayout root,String title,String key){
   LinearLayout card=cappedRow();
-  card.setOrientation(LinearLayout.VERTICAL);
+  card.setGravity(Gravity.CENTER_VERTICAL);card.setBaselineAligned(false);
   card.setBackground(Style.shape(Style.card,dp(24)));
-  card.setPadding(dp(18),dp(14),dp(18),dp(6));
+  card.setPadding(dp(18),dp(8),dp(18),dp(8));
   LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);
   params.topMargin=dp(10);root.addView(card,params);
-  LinearLayout header=new LinearLayout(this);
-  header.setGravity(Gravity.CENTER_VERTICAL);card.addView(header,-1,-2);
   TextView name=new TextView(this);
   name.setText(title);name.setTextSize(16);name.setTextColor(Style.text);
   name.setTypeface(Typeface.create("sans-serif-medium",0));
-  header.addView(name,new LinearLayout.LayoutParams(0,-2,1));
-  TextView offset=new TextView(this);offset.setText("±5 ms");offset.setTextSize(14);
-  offset.setTextColor(Style.accent);header.addView(offset);
-  LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);card.addView(row,-1,dp(56));
+  card.addView(name,new LinearLayout.LayoutParams(0,-2,1));
   EditText input=new EditText(this);
   boolean first="delay".equals(key);
   input.setSingleLine(true);input.setSelectAllOnFocus(true);
@@ -108,16 +103,15 @@ public class Main extends Activity {
   input.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Style.accent));
   input.setContentDescription(title+" in milliseconds, minimum 5");
   input.setText(String.valueOf(defaultMs(this,key)));
-  row.addView(input,new LinearLayout.LayoutParams(0,dp(52),1));
+  input.setGravity(Gravity.CENTER);card.addView(input,dp(92),dp(52));
   TextView unit=new TextView(this);unit.setText("ms");unit.setTextColor(Style.text);unit.setPadding(dp(10),0,dp(4),0);
-  row.addView(unit);
+  card.addView(unit);
   input.addTextChangedListener(new android.text.TextWatcher(){
    public void beforeTextChanged(CharSequence s,int start,int count,int after){}
    public void onTextChanged(CharSequence s,int start,int before,int count){}
    public void afterTextChanged(android.text.Editable s){
     boolean valid=Variation.parseDelay(s.toString())>=5;
-    offset.setText(valid?"±5 ms":"Minimum 5 ms");
-    offset.setTextColor(valid?Style.accent:0xffff7278);
+    input.setError(valid?null:"Minimum 5 ms");
    }
   });
   input.setOnFocusChangeListener((v,focused)->{if(!focused)saveInput(input,key);});

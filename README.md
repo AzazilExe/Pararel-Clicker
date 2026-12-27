@@ -1,6 +1,6 @@
 # Pararel Clicker
 
-Source Android ARM64 dari 3.26 AppOps 15 (com.pararelclicker). Workflow mengompilasi Java dan C, membuat APK, memeriksa tanda tangan dan alignment, lalu mengunggah APK ke GitHub Actions.
+Source Android ARM64 dari 3.26 AppOps 17 (com.pararelclicker). Workflow mengompilasi Java dan C, membuat APK, memeriksa tanda tangan dan alignment, lalu mengunggah APK ke GitHub Actions.
 
 ## GitHub Actions
 
