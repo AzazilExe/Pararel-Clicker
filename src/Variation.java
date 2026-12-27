@@ -1,4 +1,4 @@
-package id.hoyoslave.holdtap;
+package com.pararelclicker;
 import java.util.Random;
 final class Variation {
  private final Random rng=new Random();

@@ -13,7 +13,7 @@ python3 -m ziglang cc -target aarch64-linux-musl -static -Os -s src/tap.c -o bui
 aapt2 compile --dir res -o build/res.zip
 aapt2 link -A assets -I "$platform" --manifest AndroidManifest.xml --java build/gen -o build/base.apk build/res.zip
 java -m jdk.compiler/com.sun.tools.javac.Main -encoding UTF-8 -source 8 -target 8 -Xlint:-options -proc:none \
-  -bootclasspath "$platform:$tools/core-lambda-stubs.jar" -cp 'deps/api.jar:deps/aidl.jar:deps/provider.jar:deps/shared.jar' -d build/classes src/*.java build/gen/id/hoyoslave/holdtap/R.java
+  -bootclasspath "$platform:$tools/core-lambda-stubs.jar" -cp 'deps/api.jar:deps/aidl.jar:deps/provider.jar:deps/shared.jar' -d build/classes src/*.java build/gen/com/pararelclicker/R.java
 d8 --release --min-api 26 --lib "$platform" --output build deps/*.jar $(find build/classes -name '*.class')
 (cd build && zip -q base.apk classes.dex lib/arm64-v8a/libtap.so)
 zipalign -f 4 build/base.apk build/aligned.apk

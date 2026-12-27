@@ -1,4 +1,4 @@
-package id.hoyoslave.holdtap;
+package com.pararelclicker;
 import android.app.*;
 import android.os.*;
 import android.content.*;
@@ -28,7 +28,7 @@ public class Tap extends Service {
  super.onCreate();
  NotificationManager nm=getSystemService(NotificationManager.class);
  nm.createNotificationChannel(new NotificationChannel("tap","Pararel Clicker",2));
- startForeground(1,new Notification.Builder(this,"tap").setSmallIcon(id.hoyoslave.holdtap.R.drawable.icon).setContentTitle("Pararel Clicker").setContentText("Open Pararel Clicker to switch off").setOngoing(true).build());
+ startForeground(1,new Notification.Builder(this,"tap").setSmallIcon(com.pararelclicker.R.drawable.icon).setContentTitle("Pararel Clicker").setContentText("Open Pararel Clicker to switch off").setOngoing(true).build());
  registerReceiver(off,new IntentFilter(Intent.ACTION_SCREEN_OFF));
  wm=getSystemService(WindowManager.class);
  running=true;Main.refresh();
@@ -46,7 +46,7 @@ public class Tap extends Service {
  ParcelFileDescriptor[] commands=ParcelFileDescriptor.createPipe(),events=ParcelFileDescriptor.createPipe();
  out=new ParcelFileDescriptor.AutoCloseOutputStream(commands[1]);source=new ParcelFileDescriptor.AutoCloseInputStream(events[0]);
  try{
- data.writeInterfaceToken("id.hoyoslave.holdtap.Bridge");
+ data.writeInterfaceToken("com.pararelclicker.Bridge");
  commands[0].writeToParcel(data,0);events[1].writeToParcel(data,0);
  data.writeString(getApplicationInfo().nativeLibraryDir+"/libtap.so");
  if(!binder.transact(1,data,reply,0))throw new IOException();reply.readException();

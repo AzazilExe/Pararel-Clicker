@@ -1,4 +1,4 @@
-package id.hoyoslave.holdtap;
+package com.pararelclicker;
 import android.content.res.ColorStateList;
 import android.graphics.drawable.*;
 import android.graphics.*;

@@ -1,4 +1,4 @@
-package id.hoyoslave.holdtap;
+package com.pararelclicker;
 import android.app.*;
 import android.os.*;
 import android.content.*;

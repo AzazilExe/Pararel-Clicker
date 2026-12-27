@@ -1,6 +1,6 @@
 # Pararel Clicker
 
-Source Android ARM64 dari 3.26 AppOps 12. Workflow mengompilasi Java dan C, membuat APK, memeriksa tanda tangan dan alignment, lalu mengunggah APK ke GitHub Actions.
+Source Android ARM64 dari 3.26 AppOps 13 (com.pararelclicker). Workflow mengompilasi Java dan C, membuat APK, memeriksa tanda tangan dan alignment, lalu mengunggah APK ke GitHub Actions.
 
 ## GitHub Actions
 
@@ -32,6 +32,10 @@ bash build.sh
 ```
 
 Hasil berada di `build/Pararel-Clicker.apk`. JAR Shizuku di deps disertakan bersama lisensinya. Versi aplikasi dapat diubah di AndroidManifest.xml.
+
+## Urutan klik
+
+Setiap kali Hold ditekan, urutan dimulai dari target 1 setelah 100 ms. Target berikutnya ditekan setelah target aktif dilepas dan jeda target tersebut selesai. Setelah target terakhir, urutan kembali ke 1. Melepas Hold menghentikan urutan.
 
 ## Pengaturan overlay
 

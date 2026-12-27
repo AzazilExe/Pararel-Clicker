@@ -1,4 +1,4 @@
-package id.hoyoslave.holdtap;
+package com.pararelclicker;
 import android.os.*;
 import android.view.*;
 import java.io.*;
@@ -9,7 +9,7 @@ import java.nio.*;
 public class Bridge extends Binder {
  private android.content.Context app;
  static String overlayCommand(int uid){
- return "/system/bin/cmd appops set --user "+(uid/100000)+" id.hoyoslave.holdtap SYSTEM_ALERT_WINDOW allow";
+ return "/system/bin/cmd appops set --user "+(uid/100000)+" com.pararelclicker SYSTEM_ALERT_WINDOW allow";
  }
  public Bridge(){}
  public Bridge(android.content.Context context){app=context;}
@@ -25,7 +25,7 @@ public class Bridge extends Binder {
  public boolean onTransact(int code,Parcel data,Parcel reply,int flags)throws RemoteException{
  if(code==16777114){shutdown();System.exit(0);return true;}
  if(code!=1)return super.onTransact(code,data,reply,flags);
- data.enforceInterface("id.hoyoslave.holdtap.Bridge");
+ data.enforceInterface("com.pararelclicker.Bridge");
  ParcelFileDescriptor in=ParcelFileDescriptor.CREATOR.createFromParcel(data);
  ParcelFileDescriptor out=ParcelFileDescriptor.CREATOR.createFromParcel(data);
  String binary=app==null?data.readString():app.getApplicationInfo().nativeLibraryDir+"/libtap.so";
@@ -44,7 +44,7 @@ public class Bridge extends Binder {
  java.lang.Process grant=new ProcessBuilder("/system/bin/sh","-c",overlayCommand(caller)+" </dev/null >/dev/null 2>&1").start();
  if(grant.waitFor()!=0){writer.println("OVERLAY_ERROR");return;}
  if(android.os.Process.myUid()==0){
- if(app==null&&(!binary.matches("/data/app/[a-zA-Z0-9_+=~/.-]*id[.]hoyoslave[.]holdtap-[a-zA-Z0-9_+=-]+/lib/arm64/libtap[.]so")||binary.contains("..")))throw new IOException();
+ if(app==null&&(!binary.matches("/data/app/[a-zA-Z0-9_+=~/.-]*com[.]pararelclicker-[a-zA-Z0-9_+=-]+/lib/arm64/libtap[.]so")||binary.contains("..")))throw new IOException();
  root=new ProcessBuilder(binary).start();
  new Thread(()->{try{copy(root.getInputStream(),out);}catch(Exception ignored){}finally{try{out.close();}catch(Exception ignored){}}}).start();
  copy(in,root.getOutputStream());root.getOutputStream().close();root.waitFor();return;
