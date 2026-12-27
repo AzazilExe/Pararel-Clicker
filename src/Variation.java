@@ -10,8 +10,7 @@ final class Variation {
    return ms>=5?ms:-1;
   }catch(NumberFormatException invalid){return -1;}
  }
- int dwellUs(){return 45000+500*rng.nextInt(21);}
- long gapUs(int baseMs){return (baseMs-5)*1000L+500*rng.nextInt(21);}
+ long sampleUs(int baseMs){return (baseMs-5)*1000L+500*rng.nextInt(21);}
  void shift(int radius){
  if(radius==0){x=y=endX=endY=0;return;}
  int oldX=x,oldY=y;

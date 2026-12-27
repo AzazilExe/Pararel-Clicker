@@ -163,14 +163,20 @@ public class Tap extends Service {
  int panelWidth(){return Math.min(BAR_WIDTH,(int)(screen.x/getResources().getDisplayMetrics().density)-8);}
  int modeWidth(){return dp(Math.min(84,Math.max(48,panelWidth()-128)));}
  int editPanelWidth(){return modeWidth()+dp(48)+2*dp(6)+4*dp(2);}
- EditText delayField; String delayKey;
+ EditText delayField,durationField;
+ String timingTag;
+ void commitField(EditText field,String key){
+  int value=Variation.parseDelay(field.getText().toString());
+  if(value<5)return;
+  if(value==Main.defaultMs(this,key))prefs.remove(key+timingTag);
+  else prefs.putInt(key+timingTag,value);
+ }
  void finishInput(){
  if(delayField==null)return;
- int ms=Variation.parseDelay(delayField.getText().toString());
- if(ms>=5)prefs.putInt(delayKey,ms);
+ commitField(delayField,"delay");commitField(durationField,"duration");
  lp(panel).softInputMode=0;
  getSystemService(android.view.inputmethod.InputMethodManager.class).hideSoftInputFromWindow(delayField.getWindowToken(),0);
- delayField.clearFocus();delayField=null;
+ delayField.clearFocus();durationField.clearFocus();delayField=null;durationField=null;
  lp(panel).flags|=LayoutParams.FLAG_NOT_FOCUSABLE;
  }
  void layout(int rows){
@@ -254,11 +260,11 @@ public class Tap extends Service {
  void load(SharedPreferences file){
  prefs.clear();
  for(java.util.Map.Entry<String,?> e:file.getAll().entrySet())
- if(e.getValue() instanceof Integer && e.getKey().matches("holdCount|count|widthhold|delayaim[2-6]?|[PL](bar|hold|aim[2-6]?)[xy]"))prefs.putInt(e.getKey(),(Integer)e.getValue());
+ if(e.getValue() instanceof Integer && e.getKey().matches("holdCount|count|widthhold|(?:delay|duration)aim[2-6]?|[PL](bar|hold|aim[2-6]?)[xy]"))prefs.putInt(e.getKey(),(Integer)e.getValue());
  }
  void resetButton(View v){
  String tag=v.getTag().toString();
- prefs.remove("delay"+tag);prefs.remove("width"+tag);
+ prefs.remove("delay"+tag);prefs.remove("duration"+tag);prefs.remove("width"+tag);
  prefs.remove("P"+tag+"x");prefs.remove("P"+tag+"y");
  prefs.remove("L"+tag+"x");prefs.remove("L"+tag+"y");
  }
@@ -322,48 +328,57 @@ public class Tap extends Service {
  minus.setContentDescription("Remove last target");plus.setContentDescription("Add target");
  minus.setTextColor(Style.text);plus.setTextColor(Style.text);
  }
- int delayFor(View target){
- int ms=prefs.getInt("delay"+target.getTag(),Variation.DEFAULT_MS);
- return ms>=5?ms:Variation.DEFAULT_MS;
+ int timingFor(View v,String key){
+ int ms=prefs.getInt(key+v.getTag(),0);
+ return ms>=5?ms:Main.defaultMs(this,key);
  }
+ boolean valid(EditText input){return Variation.parseDelay(input.getText().toString())>=5;}
  void choose(View v){
- layout(2);
+ layout(isHold(v)?2:3);
  if(isHold(v)){
  backRow("Hold",b->toolbar());diameterSlider(v);return;
  }
- String key="delay"+v.getTag();
- EditText input=new EditText(this);
- delayField=input;delayKey=key;
+ timingTag=v.getTag().toString();
  backRow("Target "+((TextView)v).getText(),b->{
- if(Variation.parseDelay(input.getText().toString())<0)toast("Invalid delay. Previous value kept.");
+ if(!valid(delayField)||!valid(durationField))toast("Minimum 5 ms. Invalid values ignored.");
  toolbar();
  });
+ delayField=timeField("Delay",timingFor(v,"delay"),true);
+ durationField=timeField("Press",timingFor(v,"duration"),false);
+ LayoutParams p=lp(panel);p.flags&=~LayoutParams.FLAG_NOT_FOCUSABLE;
+ p.softInputMode=LayoutParams.SOFT_INPUT_ADJUST_PAN|LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE;
+ wm.updateViewLayout(panel,p);delayField.requestFocus();
+ }
+ EditText timeField(String title,int value,boolean first){
+ EditText input=new EditText(this);
  LinearLayout r=row();
  r.setBackground(Style.shape(Style.card,dp(22)));
- cell(r,label("Delay",14),1);
+ cell(r,label(title,14),1);
  input.setSingleLine(true);input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
- input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE|android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+ input.setImeOptions((first?android.view.inputmethod.EditorInfo.IME_ACTION_NEXT:android.view.inputmethod.EditorInfo.IME_ACTION_DONE)|android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
  input.setTextColor(Style.accent);input.setTextSize(16);input.setGravity(Gravity.CENTER);
- input.setSelectAllOnFocus(true);input.setText(String.valueOf(delayFor(v)));
- input.setContentDescription("Click delay in milliseconds, minimum 5");
+ input.setSelectAllOnFocus(true);input.setText(String.valueOf(value));
+ input.setContentDescription(title+" in milliseconds, minimum 5");
  input.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Style.accent));
  cell(r,input,1.35f);cell(r,label("ms",13),.6f);
  input.addTextChangedListener(new android.text.TextWatcher(){
  public void beforeTextChanged(CharSequence s,int a,int b,int c){}
  public void onTextChanged(CharSequence s,int a,int b,int c){}
  public void afterTextChanged(android.text.Editable text){
- int ms=Variation.parseDelay(text.toString());
- input.setTextColor(ms<0?0xffff7278:Style.accent);
+ input.setTextColor(valid(input)?Style.accent:0xffff7278);
  }
  });
  input.setOnEditorActionListener((field,action,event)->{
- if(action!=android.view.inputmethod.EditorInfo.IME_ACTION_DONE&&(event==null||event.getKeyCode()!=KeyEvent.KEYCODE_ENTER))return false;
- if(Variation.parseDelay(input.getText().toString())<0){toast("Minimum delay is 5 ms");input.selectAll();return true;}
- toolbar();return true;
+ if(action!=android.view.inputmethod.EditorInfo.IME_ACTION_DONE&&action!=android.view.inputmethod.EditorInfo.IME_ACTION_NEXT&&(event==null||event.getKeyCode()!=KeyEvent.KEYCODE_ENTER))return false;
+ if(event!=null&&event.getAction()!=KeyEvent.ACTION_DOWN)return true;
+ if(!valid(input)||(!first&&!valid(delayField))){
+ EditText bad=valid(input)?delayField:input;
+ toast("Minimum 5 ms");bad.requestFocus();bad.selectAll();return true;
+ }
+ if(first)durationField.requestFocus();else toolbar();
+ return true;
  });
- LayoutParams p=lp(panel);p.flags&=~LayoutParams.FLAG_NOT_FOCUSABLE;
- p.softInputMode=LayoutParams.SOFT_INPUT_ADJUST_PAN|LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE;
- wm.updateViewLayout(panel,p);input.requestFocus();
+ return input;
  }
  class Group {
  final int id;
@@ -401,7 +416,7 @@ public class Tap extends Service {
  if(hitsPanel(v,pos)){toast("Move the panel away from the target");return;}
  
  int radius=Math.max(0,Math.min(v.getWidth(),v.getHeight())/2-Math.max(2,dp(2)));
- points[i]=new TapLoop.Target(id*6+i,radius,pos[0]+v.getWidth()/2.0,pos[1]+v.getHeight()/2.0,screen.x,screen.y,rotation,delayFor(v));
+ points[i]=new TapLoop.Target(id*6+i,radius,pos[0]+v.getWidth()/2.0,pos[1]+v.getHeight()/2.0,screen.x,screen.y,rotation,timingFor(v,"delay"),timingFor(v,"duration"));
  }
  down=true;loop.start(points);
  }

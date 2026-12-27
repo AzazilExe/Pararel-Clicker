@@ -7,11 +7,12 @@ final class TapLoop {
  int epoch;
  TapLoop(Sink sink){this.sink=sink;clock.setKeepAliveTime(10,TimeUnit.SECONDS);clock.allowCoreThreadTimeOut(true);}
  static final class Target {
-  final int id,radius,w,h,rotation,delayMs;
+  final int id,radius,w,h,rotation,delayMs,durationMs;
   final String up;
   final double cx,cy;
   final Variation random=new Variation();
-  Target(int id,int radius,double cx,double cy,int w,int h,int rotation,int delayMs){
+  Target(int id,int radius,double cx,double cy,int w,int h,int rotation,int delayMs,int durationMs){
+   this.durationMs=durationMs;
    this.delayMs=delayMs;
    this.id=id;up="U "+id+"\n";this.radius=radius;this.cx=cx;this.cy=cy;this.w=w;this.h=h;this.rotation=rotation;
   }
@@ -33,7 +34,7 @@ final class TapLoop {
  synchronized void press(Target t,int session){
   if(epoch!=session)return;
   Variation o=t.random;
-  int durationUs=o.dwellUs();
+  long durationUs=o.sampleUs(t.durationMs);
   o.shift(t.radius);
   sink.send("D "+t.id+t.point(o.x,o.y)+"\n");
   String move="M "+t.id+t.point(o.endX,o.endY)+"\n";
@@ -44,7 +45,7 @@ final class TapLoop {
  synchronized void lift(Target t,int session){
   if(epoch!=session)return;
   sink.send(t.up);
-  clock.schedule(()->press(t,session),t.random.gapUs(t.delayMs),TimeUnit.MICROSECONDS);
+  clock.schedule(()->press(t,session),t.random.sampleUs(t.delayMs),TimeUnit.MICROSECONDS);
  }
  synchronized void stop(){epoch++;clock.getQueue().clear();sink.send("S\n");}
  synchronized void close(){epoch++;clock.shutdownNow();}

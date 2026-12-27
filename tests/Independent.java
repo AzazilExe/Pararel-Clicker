@@ -6,7 +6,7 @@ class Independent {
  List<String> trace=new ArrayList<>();
  TapLoop loop=new TapLoop(trace::add);
  TapLoop.Target[] targets=new TapLoop.Target[6];
- for(int i=0;i<6;i++)targets[i]=new TapLoop.Target(i,35,200+i*90,400,1080,2400,0,5+i*18);
+ for(int i=0;i<6;i++)targets[i]=new TapLoop.Target(i,35,200+i*90,400,1080,2400,0,5+i*18,25+i*5);
  try{
  loop.start(targets);Thread.sleep(2050);loop.stop();
  int size=trace.size();Thread.sleep(85);assert trace.size()==size;
@@ -29,9 +29,9 @@ class Independent {
  long min=(base-5L)*1000,max=(base+5L)*1000;
  boolean[] times=new boolean[21],durations=new boolean[21];
  for(int k=0;k<100000;k++){
- Variation v=targets[k%6].random;long t=v.gapUs(base);int d=v.dwellUs();
- assert t>=min&&t<=max&&d>=45000&&d<=55000&&t%500==0&&d%500==0;
- times[(int)((t-min)/500)]=true;durations[(d-45000)/500]=true;
+ Variation v=targets[k%6].random;long t=v.sampleUs(base),d=v.sampleUs(base);
+ assert t>=min&&t<=max&&d>=min&&d<=max&&t%500==0&&d%500==0;
+ times[(int)((t-min)/500)]=true;durations[(int)((d-min)/500)]=true;
  }
  for(boolean hit:times)assert hit;
  for(boolean hit:durations)assert hit;

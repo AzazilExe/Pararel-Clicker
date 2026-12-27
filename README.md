@@ -1,6 +1,6 @@
 # Pararel Clicker
 
-Source Android ARM64 dari 3.26 AppOps 10. Workflow mengompilasi Java dan C, membuat APK, memeriksa tanda tangan dan alignment, lalu mengunggah APK ke GitHub Actions.
+Source Android ARM64 dari 3.26 AppOps 12. Workflow mengompilasi Java dan C, membuat APK, memeriksa tanda tangan dan alignment, lalu mengunggah APK ke GitHub Actions.
 
 ## GitHub Actions
 
@@ -37,6 +37,8 @@ Hasil berada di `build/Pararel-Clicker.apk`. JAR Shizuku di deps disertakan bers
 
 Hanya ada satu Hold. Geser untuk memindahkan, ketuk untuk mengatur diameter 24–96 dp dengan langkah 2 dp. Diameter awal 64 dp. Tombol − dan + mengatur 0–6 target dengan diameter tetap 48 dp.
 
-Ketuk target bernomor di mode Edit, masukkan Delay dalam milidetik (bilangan bulat minimal 5), lalu tekan Done di keyboard atau Back pada overlay. Setiap target punya jeda sendiri, awalnya 50 ms. Jeda dari pelepasan hingga klik berikutnya diacak ±5 ms dari angka yang dimasukkan. Durasi tekan 45–55 ms dan jeda awal Hold 100 ms.
+Di aplikasi, atur Click delay dan Press duration dengan dua input angka bulat minimal 5 ms. Tekan Next lalu Done untuk menyimpan. Keduanya mulai dari 50 ms. Nilai diacak secara terpisah ±5 ms untuk setiap sentuhan. Delay dihitung sejak sentuhan dilepas. Jeda awal Hold tetap 100 ms.
 
-Gunakan Save dan Load untuk menyimpan atau memulihkan posisi, ukuran Hold dan jeda tiap target. Saat membuka profil lama hanya Hold pertama beserta targetnya yang dimuat. Jika menyimpan ulang ke slot itu, data Hold lain dalam slot akan tergantikan.
+Di mode Edit, ketuk target bernomor untuk mengisi Delay dan Press dalam milidetik, minimal 5. Tekan Done pada keyboard atau Back di overlay. Nilai yang sama dengan pengaturan aplikasi kembali mengikuti nilai bawaan. Perubahan berlaku saat Hold berikutnya.
+
+Gunakan Save dan Load untuk menyimpan atau memulihkan posisi, ukuran Hold dan pengaturan waktu khusus tiap target. Saat membuka profil lama hanya Hold pertama beserta targetnya yang dimuat. Jika menyimpan ulang ke slot itu, data Hold lain dalam slot akan tergantikan.

@@ -75,6 +75,76 @@ public class Main extends Activity {
   power.setAccessibilityDelegate(new View.AccessibilityDelegate(){
    public void onInitializeAccessibilityNodeInfo(View v,android.view.accessibility.AccessibilityNodeInfo info){super.onInitializeAccessibilityNodeInfo(v,info);info.setClassName("android.widget.Switch");info.setCheckable(true);info.setChecked(Tap.running);}
   });
+  root.setFocusableInTouchMode(true);
+  delayInput=timingCard(root,"Click delay","delay");
+  durationInput=timingCard(root,"Press duration","duration");
+ }
+ static int defaultMs(Context context,String key){
+  return context.getSharedPreferences("defaults",0).getInt(key,Variation.DEFAULT_MS);
+ }
+ EditText delayInput,durationInput;
+ EditText timingCard(LinearLayout root,String title,String key){
+  LinearLayout card=cappedRow();
+  card.setOrientation(LinearLayout.VERTICAL);
+  card.setBackground(Style.shape(Style.card,dp(24)));
+  card.setPadding(dp(18),dp(14),dp(18),dp(6));
+  LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);
+  params.topMargin=dp(10);root.addView(card,params);
+  LinearLayout header=new LinearLayout(this);
+  header.setGravity(Gravity.CENTER_VERTICAL);card.addView(header,-1,-2);
+  TextView name=new TextView(this);
+  name.setText(title);name.setTextSize(16);name.setTextColor(Style.text);
+  name.setTypeface(Typeface.create("sans-serif-medium",0));
+  header.addView(name,new LinearLayout.LayoutParams(0,-2,1));
+  TextView offset=new TextView(this);offset.setText("±5 ms");offset.setTextSize(14);
+  offset.setTextColor(Style.accent);header.addView(offset);
+  LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);card.addView(row,-1,dp(56));
+  EditText input=new EditText(this);
+  boolean first="delay".equals(key);
+  input.setSingleLine(true);input.setSelectAllOnFocus(true);
+  input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+  input.setImeOptions((first?android.view.inputmethod.EditorInfo.IME_ACTION_NEXT:android.view.inputmethod.EditorInfo.IME_ACTION_DONE)|android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+  input.setTextSize(19);input.setTextColor(Style.text);
+  input.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Style.accent));
+  input.setContentDescription(title+" in milliseconds, minimum 5");
+  input.setText(String.valueOf(defaultMs(this,key)));
+  row.addView(input,new LinearLayout.LayoutParams(0,dp(52),1));
+  TextView unit=new TextView(this);unit.setText("ms");unit.setTextColor(Style.text);unit.setPadding(dp(10),0,dp(4),0);
+  row.addView(unit);
+  input.addTextChangedListener(new android.text.TextWatcher(){
+   public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+   public void onTextChanged(CharSequence s,int start,int before,int count){}
+   public void afterTextChanged(android.text.Editable s){
+    boolean valid=Variation.parseDelay(s.toString())>=5;
+    offset.setText(valid?"±5 ms":"Minimum 5 ms");
+    offset.setTextColor(valid?Style.accent:0xffff7278);
+   }
+  });
+  input.setOnFocusChangeListener((v,focused)->{if(!focused)saveInput(input,key);});
+  input.setOnEditorActionListener((v,action,event)->{
+   if(action!=android.view.inputmethod.EditorInfo.IME_ACTION_NEXT&&action!=android.view.inputmethod.EditorInfo.IME_ACTION_DONE&&(event==null||event.getKeyCode()!=KeyEvent.KEYCODE_ENTER))return false;
+   if(event!=null&&event.getAction()!=KeyEvent.ACTION_DOWN)return true;
+   if(!saveInput(input,key)){input.selectAll();return true;}
+   if(first)durationInput.requestFocus();
+   else if(saveDefaults()){
+    root.requestFocus();
+    getSystemService(android.view.inputmethod.InputMethodManager.class).hideSoftInputFromWindow(v.getWindowToken(),0);
+   }
+   return true;
+  });
+  return input;
+ }
+ boolean saveInput(EditText input,String key){
+  int ms=Variation.parseDelay(input.getText().toString());
+  if(ms<5)return false;
+  if(defaultMs(this,key)!=ms)getSharedPreferences("defaults",0).edit().putInt(key,ms).apply();
+  return true;
+ }
+ boolean saveDefaults(){
+  boolean delayOK=saveInput(delayInput,"delay"),durationOK=saveInput(durationInput,"duration");
+  if(delayOK&&durationOK)return true;
+  EditText invalid=delayOK?durationInput:delayInput;
+  invalid.requestFocus();invalid.selectAll();return false;
  }
  int dp(int v){return Math.round(v*getResources().getDisplayMetrics().density);}
  static Main visible;
@@ -90,7 +160,7 @@ public class Main extends Activity {
  power.setOnClickListener(v->{
  if(Tap.running){stopService(new Intent(this,Tap.class));return;}
 
- if(asking)return;
+ if(asking||!saveDefaults())return;
  begin();
  });render();
  }
@@ -114,6 +184,6 @@ public class Main extends Activity {
  indicator.set(on,changed&&power.isLaidOut());
  }
  protected void onResume(){super.onResume();visible=this;render();}
- protected void onPause(){if(visible==this)visible=null;super.onPause();}
+ protected void onPause(){saveInput(delayInput,"delay");saveInput(durationInput,"duration");if(visible==this)visible=null;super.onPause();}
  protected void onDestroy(){Shizuku.removeRequestPermissionResultListener(result);super.onDestroy();}
 }
