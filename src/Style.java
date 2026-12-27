@@ -5,7 +5,6 @@ import android.graphics.*;
 import android.view.*;
 import android.widget.*;
 import android.animation.*;
-import android.view.animation.*;
 class Style {
  static final int bg=0xff1a1b20,card=0xff292c34,
  accent=0xffb8c6ee,onAccent=0xff3c3d61,text=0xffe4e5f0,
@@ -29,8 +28,9 @@ class Style {
  v.setBackground(new RippleDrawable(ColorStateList.valueOf(line),body,null));
  int pressed=v.getResources().getDimensionPixelSize(R.dimen.m3_sys_shape_corner_value_small);
  v.setOnTouchListener((view,e)->{
- if(e.getActionMasked()==0)body.setCornerRadius(pressed);
- if(e.getActionMasked()==1||e.getActionMasked()==3)body.setCornerRadius(radius);
+ int action=e.getActionMasked();
+ if(action==MotionEvent.ACTION_DOWN)body.setCornerRadius(pressed);
+ else if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL)body.setCornerRadius(radius);
  return false;
  });
  StateListAnimator state=new StateListAnimator();

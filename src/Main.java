@@ -17,7 +17,7 @@ public class Main extends Activity {
   final Path check=new Path();
   Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG);
   float amount;ValueAnimator anim;
-  Indicator(){super(Main.this);}
+  Indicator(){super(Main.this);pen.setStrokeCap(Paint.Cap.ROUND);pen.setStrokeJoin(Paint.Join.ROUND);}
   void set(boolean on,boolean animate){
    if(anim!=null)anim.cancel();
    float end=on?1:0;
@@ -32,7 +32,7 @@ public class Main extends Activity {
    if(!wasOn){pen.setStyle(Paint.Style.STROKE);pen.setStrokeWidth(2);pen.setColor(Style.off);c.drawRoundRect(1,1,51,31,15,15,pen);}
    float x=16+20*amount;
    pen.setStyle(Paint.Style.FILL);pen.setColor(wasOn?THUMB:Style.off);c.drawCircle(x,16,12,pen);
-   pen.setStyle(Paint.Style.STROKE);pen.setStrokeWidth(1.4f);pen.setStrokeCap(Paint.Cap.ROUND);pen.setStrokeJoin(Paint.Join.ROUND);
+   pen.setStyle(Paint.Style.STROKE);pen.setStrokeWidth(1.4f);
    pen.setColor(wasOn?TRACK:Style.card);
    if(wasOn){check.rewind();check.moveTo(x-5,16);check.lineTo(x-1.5f,19.5f);check.lineTo(x+5,13);c.drawPath(check,pen);}
    else{c.drawLine(x-3,13,x+3,19,pen);c.drawLine(x-3,19,x+3,13,pen);}

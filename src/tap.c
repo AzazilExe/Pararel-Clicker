@@ -20,14 +20,13 @@ int valid(void){
  if(n<3||n>32||s.minimum||x.maximum<=x.minimum||y.maximum<=y.minimum||t.maximum<32||slots()<0)return 0;
  pressure=!AX(ABS_MT_PRESSURE,p);major=!AX(ABS_MT_TOUCH_MAJOR,m);return 1;
 }
-int keys[6],tags[6],xs[6],ys[6];
-int frame(int count,int lift){
+int assigned,tag,active=-1;
+int frame(int lift,int a,int b){
  if(AX(ABS_MT_SLOT,s))return 0;
- struct input_event e[40]={0};int j=0;
+ struct input_event e[8]={0};int j=0;
  #define ADD(T,C,V) e[j].type=T;e[j].code=C;e[j++].value=V
- for(int i=0;i<count;i++){
- int k=keys[i],id=lift==1?-1:tags[i],a=xs[i],b=ys[i];
- if(lift&&ids[k+1]!=tags[i])continue;
+ int k=assigned-1,id=lift==1?-1:tag;
+ if(lift&&ids[assigned]!=tag)return 1;
  ADD(EV_ABS,ABS_MT_SLOT,k);
  if(lift!=2){ADD(EV_ABS,ABS_MT_TRACKING_ID,id);}
  if(id>=0){
@@ -36,16 +35,15 @@ int frame(int count,int lift){
  if(pressure){ADD(EV_ABS,ABS_MT_PRESSURE,p.maximum<45?p.maximum:45);}
  if(major){ADD(EV_ABS,ABS_MT_TOUCH_MAJOR,m.maximum<6?m.maximum:6);}
  }
- }
- if(!j)return 1;
+
  ADD(EV_ABS,ABS_MT_SLOT,s.value);
  ADD(EV_SYN,SYN_REPORT,0);
  size_t len=j*sizeof(*e);
  return write(fd,e,len)==(ssize_t)len;
 }
 typedef struct { int cx,cy,rx,ry,owner,tracking; } Hold;
-Hold holds[6];
-int gen,nh,prior[33];
+Hold hold;
+int gen,prior[33];
 int getAxis(int axis,int *buf){
  buf[0]=axis;
  return ioctl(fd,EVIOCGMTSLOTS((n+1)*sizeof(int)),buf);
@@ -59,42 +57,26 @@ int inside(Hold h,int a,int b){
  double dy=((b-y.minimum)*100000.0/(y.maximum-y.minimum)-h.cy)/h.ry;
  return dx*dx+dy*dy<=1;
 }
-int assigned[36],tag[36];
 unsigned serial;
-int ours(int slot){
- for(int i=0;i<36;i++)if(assigned[i]==slot&&ids[slot]==tag[i])return 1;
- return 0;
-}
-void liftOne(int i){
- int k=assigned[i];
- if(!k)return;
- if(ids[k]==tag[i]){
- keys[0]=k-1;tags[0]=tag[i];
- if(!frame(1,1)&&!frame(1,1))return;
- }
- assigned[i]=0;
-}
+int ours(int slot){return assigned==slot&&ids[slot]==tag;}
 void releaseAll(void){
- if(slots()<0)return;
- for(int i=0;i<36;i++)liftOne(i);
-}
-void releaseGroup(int g){
- if(g<0||g>=6||slots()<0)return;
- for(int i=g*6;i<g*6+6;i++)liftOne(i);
+ if(!assigned||slots()<0)return;
+ if(ours(assigned)&&!frame(1,0,0)&&!frame(1,0,0))return;
+ assigned=0;active=-1;
 }
 void command(char *line){
  int i,u,v;
  int fields=sscanf(line+1,"%d %d %d",&i,&u,&v);
- if(fields<1||i<0||i>=36||slots()<0)return;
- if(line[0]=='U'){liftOne(i);return;}
- Hold h=holds[i/6];
- if(!gen||i/6>=nh||!h.owner||ids[h.owner]!=h.tracking||fields!=3||u<0||u>100000||v<0||v>100000)return;
+ if(fields<1||i<0||i>=6)return;
+ if(line[0]=='U'){if(i==active)releaseAll();return;}
+ if(!gen||!hold.owner||fields!=3||u<0||u>100000||v<0||v>100000)return;
+ if(slots()<0||ids[hold.owner]!=hold.tracking)return;
  int moving=line[0]=='M';
  if(!moving&&line[0]!='D')return;
- if(assigned[i]&&ids[assigned[i]]!=tag[i])assigned[i]=0;
- if(moving&&!assigned[i])return;
+ if(assigned&&!ours(assigned)){assigned=0;active=-1;}
+ if(moving&&active!=i)return;
  if(!moving){
- if(assigned[i])return;
+ if(assigned)return;
  int slot=n;
  while(slot>0&&ids[slot]>=0)slot--;
  if(!slot)return;
@@ -104,30 +86,28 @@ void command(char *line){
  for(int k=1;k<=n;k++)if(ids[k]==id)id=-1;
  }
  if(id<0)return;
- assigned[i]=slot;tag[i]=id;
+ assigned=slot;tag=id;active=i;
  }
- keys[0]=assigned[i]-1;tags[0]=tag[i];
- xs[0]=x.minimum+((long long)u*(x.maximum-x.minimum)+50000)/100000;
- ys[0]=y.minimum+((long long)v*(y.maximum-y.minimum)+50000)/100000;
- frame(1,moving?2:0);
+ int px=x.minimum+((long long)u*(x.maximum-x.minimum)+50000)/100000;
+ int py=y.minimum+((long long)v*(y.maximum-y.minimum)+50000)/100000;
+ frame(moving?2:0,px,py);
 }
 
 int monitor(void){
  if(slots()<0)return -1;
- for(int g=0;g<nh;g++){
- Hold *h=&holds[g];
- if(h->owner&&ids[h->owner]!=h->tracking){
- h->owner=0;releaseGroup(g);printf("UP %d %d\n",gen,g);
- if(slots()<0)return -1;
+ if(hold.owner&&ids[hold.owner]!=hold.tracking){
+ hold.owner=0;releaseAll();printf("UP %d\n",gen);
  }
- }
- int xx[34],yy[34];
+ if(!hold.owner){
+ int xx[34],yy[34],loaded=0;
  for(int i=1;i<=n;i++){
  if(ids[i]<0||ids[i]==prior[i]||ours(i))continue;
+ if(!loaded){
  if(getAxis(ABS_MT_POSITION_X,xx)<0||getAxis(ABS_MT_POSITION_Y,yy)<0)return -1;
- for(int g=0;g<nh;g++){
- Hold *h=&holds[g];if(h->owner||!inside(*h,xx[i],yy[i]))continue;
- h->owner=i;h->tracking=ids[i];printf("DOWN %d %d\n",gen,g);break;
+ loaded=1;
+ }
+ if(!inside(hold,xx[i],yy[i]))continue;
+ hold.owner=i;hold.tracking=ids[i];printf("DOWN %d\n",gen);break;
  }
  }
  memcpy(prior,ids,(n+1)*sizeof(int));return 0;
@@ -154,17 +134,11 @@ int main(){
  }
  if(!fds[0].revents)continue;
  if(!fgets(line,sizeof line,stdin))break;
- if(line[0]=='S'){int group;if(sscanf(line+1,"%d",&group)==1)releaseGroup(group);continue;}
- if(line[0]=='E'){releaseAll();gen=0;nh=0;continue;}
+ if(line[0]=='S'){releaseAll();continue;}
+ if(line[0]=='E'){releaseAll();gen=0;hold.owner=0;continue;}
  if(line[0]=='H'){
- releaseAll();int len=0;
- if(sscanf(line+1,"%d %*d %*d %*d %d%n",&gen,&nh,&len)!=2||nh<1||nh>6)return 7;
- char *cur=line+1+len;
- for(int g=0;g<nh;g++){
- Hold *h=&holds[g];h->owner=0;
- if(sscanf(cur,"%d %d %d %d%n",&h->cx,&h->cy,&h->rx,&h->ry,&len)!=4||h->rx<=0||h->ry<=0)return 7;
- cur+=len;
- }
+ releaseAll();hold.owner=0;
+ if(sscanf(line+1,"%d %*d %*d %*d %d %d %d %d",&gen,&hold.cx,&hold.cy,&hold.rx,&hold.ry)!=5||hold.rx<=0||hold.ry<=0)return 7;
  drain();if(slots()<0)return 6;
  memcpy(prior,ids,(n+1)*sizeof(int));continue;
  }

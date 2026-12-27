@@ -16,9 +16,8 @@ public class Bridge extends Binder {
  java.lang.Process root;
  volatile boolean ended;
  volatile int gen;
- int rotation,width,height,nh;
- int[] owner=new int[6],track=new int[6];
- double[] cx=new double[6],cy=new double[6],rx=new double[6],ry=new double[6];
+ int rotation,width,height,owner=-1,track;
+ double cx,cy,rx,ry;
   PrintWriter writer;
  Object manager; Method inject;
  InputStream device;
@@ -34,7 +33,7 @@ public class Bridge extends Binder {
  reply.writeNoException();return true;
  }
  void shutdown(){
- ended=true;gen=0;releaseAll();
+ ended=true;gen=0;releaseTouch();
  try{if(device!=null)device.close();}catch(Exception ignored){}
  if(root!=null)root.destroy();
  }
@@ -53,21 +52,21 @@ public class Bridge extends Binder {
  Class<?> type=Class.forName(Build.VERSION.SDK_INT>=34?"android.hardware.input.InputManagerGlobal":"android.hardware.input.InputManager");
  manager=type.getMethod("getInstance").invoke(null);
  inject=type.getMethod("injectInputEvent",InputEvent.class,int.class);
+ props[0].id=0;props[0].toolType=MotionEvent.TOOL_TYPE_FINGER;
  new Thread(this::listen).start();
  writer.println("READY");
  BufferedReader reader=new BufferedReader(new InputStreamReader(in));String line;
  while(!ended&&(line=reader.readLine())!=null){
  String[] a=line.split(" ");
  if(a[0].equals("H")){synchronized(this){
- releaseAll();Arrays.fill(owner,-1);
- width=Integer.parseInt(a[2]);height=Integer.parseInt(a[3]);rotation=Integer.parseInt(a[4]);nh=Integer.parseInt(a[5]);
- if(nh<1||nh>6||a.length!=6+nh*4)throw new IOException();
- for(int g=0;g<nh;g++){
- int k=6+4*g;cx[g]=Integer.parseInt(a[k]);cy[g]=Integer.parseInt(a[k+1]);
- rx[g]=Integer.parseInt(a[k+2]);ry[g]=Integer.parseInt(a[k+3]);
- }
+ releaseTouch();owner=-1;
+ if(a.length!=9)throw new IOException();
+ width=Integer.parseInt(a[2]);height=Integer.parseInt(a[3]);rotation=Integer.parseInt(a[4]);
+ cx=Integer.parseInt(a[5]);cy=Integer.parseInt(a[6]);
+ rx=Integer.parseInt(a[7]);ry=Integer.parseInt(a[8]);
+ if(rx<=0||ry<=0)throw new IOException();
  gen=Integer.parseInt(a[1]);
- }}else if(a[0].equals("E")){synchronized(this){gen=0;releaseAll();Arrays.fill(owner,-1);nh=0;}}
+ }}else if(a[0].equals("E")){synchronized(this){gen=0;releaseTouch();owner=-1;}}
  else command(a);
  }
  }catch(Throwable e){writer.println("BRIDGE_ERROR");}
@@ -96,16 +95,13 @@ public class Bridge extends Binder {
  int[] xs=new int[64],ys=new int[64],ids=new int[64],prev=new int[64];
  synchronized void sync(){
  if(gen!=0){
- for(int g=0;g<nh;g++)if(owner[g]>=0&&ids[owner[g]]!=track[g]){
- owner[g]=-1;releaseGroup(g);writer.println("UP "+gen+" "+g);
+ if(owner>=0&&ids[owner]!=track){
+ owner=-1;releaseTouch();writer.println("UP "+gen);
  }
- for(int i=0;i<64;i++){
+ if(owner<0)for(int i=0;i<ids.length;i++){
  if(ids[i]<0||prev[i]==ids[i])continue;
- for(int g=0;g<nh;g++){
- if(owner[g]>=0)continue;
- double x=((xs[i]-minX)*100000.0/(maxX-minX)-cx[g])/rx[g],y=((ys[i]-minY)*100000.0/(maxY-minY)-cy[g])/ry[g];
- if(x*x+y*y<=1){owner[g]=i;track[g]=ids[i];writer.println("DOWN "+gen+" "+g);break;}
- }
+ double x=((xs[i]-minX)*100000.0/(maxX-minX)-cx)/rx,y=((ys[i]-minY)*100000.0/(maxY-minY)-cy)/ry;
+ if(x*x+y*y<=1){owner=i;track=ids[i];writer.println("DOWN "+gen);break;}
  }
  }
  System.arraycopy(ids,0,prev,0,64);
@@ -133,61 +129,41 @@ public class Bridge extends Binder {
  }}
  }}
  }catch(Exception ignored){}
- if(!ended){gen=0;releaseAll();writer.println("BRIDGE_ERROR");}
+ if(!ended){gen=0;releaseTouch();writer.println("BRIDGE_ERROR");}
  }
- void event(long start,int action,int n,MotionEvent.PointerProperties[] props,MotionEvent.PointerCoords[] coords)throws Exception{
- MotionEvent ev=MotionEvent.obtain(start,SystemClock.uptimeMillis(),action,n,props,coords,0,0,1,1,0,0,InputDevice.SOURCE_TOUCHSCREEN,0);
+ final MotionEvent.PointerProperties[] props={new MotionEvent.PointerProperties()};
+ final MotionEvent.PointerCoords[] coords={new MotionEvent.PointerCoords()};
+ int active=-1;
+ long started;
+ void event(int action)throws Exception{
+ MotionEvent ev=MotionEvent.obtain(started,SystemClock.uptimeMillis(),action,1,props,coords,0,0,1,1,0,0,InputDevice.SOURCE_TOUCHSCREEN,0);
  try{if(!Boolean.TRUE.equals(inject.invoke(manager,ev,0)))throw new IOException();}finally{ev.recycle();}
  }
- void position(MotionEvent.PointerCoords p,String[] a,int i){
- float x=Integer.parseInt(a[i])/100000f,y=Integer.parseInt(a[i+1])/100000f;
+ void position(String[] a){
+ MotionEvent.PointerCoords p=coords[0];
+ float x=Integer.parseInt(a[2])/100000f,y=Integer.parseInt(a[3])/100000f;
  p.x=width*(rotation==1?y:rotation==2?1-x:rotation==3?1-y:x);
  p.y=height*(rotation==1?1-x:rotation==2?1-y:rotation==3?x:y);
  p.pressure=1;p.size=.08f;
  }
- final MotionEvent.PointerProperties[] props=new MotionEvent.PointerProperties[16];
- final MotionEvent.PointerCoords[] coords=new MotionEvent.PointerCoords[16];
- final int[] target=new int[16];
- int freeId(){
- int used=0;for(int i=0;i<count;i++)used|=1<<props[i].id;
- return Integer.numberOfTrailingZeros(~used);
- }
- void releaseGroup(int g){
- try{for(int i=count-1;i>=0;i--)if(target[i]/6==g)lift(i);}
- catch(Exception e){releaseAll();}
- }
- long started;
- int count;
- void lift(int index)throws Exception{
- MotionEvent.PointerProperties released=props[index];
- MotionEvent.PointerCoords point=coords[index];point.pressure=0;
- event(started,count==1?1:6|(index<<8),count,props,coords);
- count--;
- for(int i=index;i<count;i++){target[i]=target[i+1];props[i]=props[i+1];coords[i]=coords[i+1];}
- props[count]=released;coords[count]=point;
- }
- synchronized void releaseAll(){
- try{while(count>0)lift(count-1);}
- catch(Exception failure){
- try{event(started,3,count,props,coords);}catch(Exception ignored){}
- count=0;
- }
+ synchronized void releaseTouch(){
+ if(active<0)return;
+ coords[0].pressure=0;
+ try{event(MotionEvent.ACTION_UP);}
+ catch(Exception failure){try{event(MotionEvent.ACTION_CANCEL);}catch(Exception ignored){}}
+ active=-1;
  }
  synchronized void command(String[] a)throws Exception{
- if(a[0].equals("S")){releaseGroup(Integer.parseInt(a[1]));return;}
- if(gen==0||a.length<2)return;
- int id=Integer.parseInt(a[1]);if(id<0||id>=36||id/6>=nh||owner[id/6]<0)return;
- int i=0;while(i<count&&target[i]!=id)i++;
- if(a[0].equals("U")){if(i<count)lift(i);return;}
+ if(a[0].equals("S")){releaseTouch();return;}
+ if(gen==0||owner<0||a.length<2)return;
+ int id=Integer.parseInt(a[1]);if(id<0||id>=6)return;
+ if(a[0].equals("U")){if(active==id)releaseTouch();return;}
  if(a.length!=4)return;
- if(a[0].equals("M")&&i<count){
- position(coords[i],a,2);event(started,2,count,props,coords);
- }else if(a[0].equals("D")&&i==count&&count<16){
- if(count==0)started=SystemClock.uptimeMillis();
- if(props[i]==null){props[i]=new MotionEvent.PointerProperties();coords[i]=new MotionEvent.PointerCoords();}
- target[i]=id;props[i].id=freeId();props[i].toolType=MotionEvent.TOOL_TYPE_FINGER;
- position(coords[i],a,2);
- event(started,i==0?0:5|(i<<8),i+1,props,coords);count++;
+ if(a[0].equals("M")&&active==id){
+ position(a);event(MotionEvent.ACTION_MOVE);
+ }else if(a[0].equals("D")&&active<0){
+ started=SystemClock.uptimeMillis();
+ position(a);event(MotionEvent.ACTION_DOWN);active=id;
  }
  }
 }
