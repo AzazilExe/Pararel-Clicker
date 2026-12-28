@@ -61,7 +61,7 @@ public class Tap extends Service {
  started=true;
  if(i!=null&&i.getBooleanExtra("shizuku",false)){
  try{
- args=new Shizuku.UserServiceArgs(new ComponentName(this,Bridge.class)).daemon(false).processNameSuffix("touch").version(69);
+ args=new Shizuku.UserServiceArgs(new ComponentName(this,Bridge.class)).daemon(false).processNameSuffix("touch").version(70);
  Shizuku.bindUserService(args,link);
  h.postDelayed(()->{if(!ready&&!closed){toast("Shizuku did not respond");stopSelf();}},15000);
  }catch(Throwable e){toast("Start Shizuku and allow Pararel Clicker");stopSelf();}
@@ -256,7 +256,7 @@ public class Tap extends Service {
  for(String k:prefs.keySet())editor.putInt(k,prefs.getInt(k));
  editor.apply();toolbar();toast("Saved to slot "+slot);
  }
- static final java.util.regex.Pattern PROFILE_KEY=java.util.regex.Pattern.compile("count|widthhold|(?:delay|duration|repeat)aim[2-6]?|[PL](bar|hold|aim[2-6]?)[xy]");
+ static final java.util.regex.Pattern PROFILE_KEY=java.util.regex.Pattern.compile("count|widthhold|(?:delay|duration|repeat)aim[0-9]*|[PL](bar|hold|aim[0-9]*)[xy]");
  void load(SharedPreferences file){
  prefs.clear();
  for(java.util.Map.Entry<String,?> e:file.getAll().entrySet())
@@ -312,10 +312,9 @@ public class Tap extends Service {
  detach(removed);prefs.putInt("count",targets.size());toolbar();
  });
  TextView plus=action(row,"+",false,v->{
- if(targets.size()>=6)return;
  addTarget(false);prefs.putInt("count",targets.size());front();toolbar();
  });
- minus.setEnabled(!targets.isEmpty());plus.setEnabled(targets.size()<6);
+ minus.setEnabled(!targets.isEmpty());
  minus.setContentDescription("Remove last target");plus.setContentDescription("Add target");
  }
  int timingFor(View v,String key){
@@ -369,8 +368,9 @@ public class Tap extends Service {
  if(!restore)resetButton(target);
  paint(target,Style.card,Style.accent);
  targets.add(target);
- int col=i%3;
- add(target,48,68-24*col,40+34*(i/3));
+ target.setSingleLine(true);
+ target.setAutoSizeTextTypeUniformWithConfiguration(6,16,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+ add(target,48,50,50);
 
  }
  void stop(){if(down){down=false;loop.stop();}}
@@ -393,7 +393,7 @@ public class Tap extends Service {
  hold.setBackground(Style.shape(Style.accent,dp(100)));
  hold.setTag("hold");hold.setContentDescription("Hold");
  add(hold,holdDiameter(),82,56);
- int count=Math.max(0,Math.min(6,prefs.getInt("count",1)));
+ int count=prefs.getInt("count",1);
  for(int j=0;j<count;j++)addTarget(true);
  }
  void monitor(){

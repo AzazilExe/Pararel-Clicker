@@ -28,7 +28,7 @@ int main(void){
  hold=(Hold){50000,50000,5000,5000,0,0};
  for(int i=1;i<=n;i++)prior[i]=ids[i]=-1;
  ids[1]=42;monitor();assert(hold.owner==1);
- for(int i=0;i<6;i++){
+ for(int i=0;i<128;i++){
  char msg[64];sprintf(msg,"D %d 50000 50000",i);command(msg);
  assert(active==i&&assigned==n&&ids[1]==42);
  sprintf(msg,"M %d 50001 50000",i);command(msg);

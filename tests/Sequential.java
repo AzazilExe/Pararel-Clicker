@@ -43,6 +43,16 @@ class Sequential {
  }
  assert clicks>=10;
  System.out.println("Repeat 3+2 passed: "+clicks);
+ TapLoop.Target[] many=new TapLoop.Target[12];
+ for(int i=0;i<many.length;i++)many[i]=new TapLoop.Target(i,5,90,90,500,500,0,6,6,1);
+ trace.clear();loop.start(many);Thread.sleep(700);loop.stop();
+ int seen=0;
+ for(String event:trace)if(event.startsWith("D ")){
+  assert Integer.parseInt(event.split(" ")[1])==seen%many.length;
+  seen++;
+ }
+ assert seen>=24;
+ System.out.println("12 targets passed: "+seen);
  }finally{loop.close();}
  for(String invalid:new String[]{"","0","1","2","3","4","-5","5.5","abc","2147483648"})assert Variation.parse(invalid,5)==5;
  for(int base:new int[]{5,6,17,40,Variation.DEFAULT_MS,99,100,125,1000,Integer.MAX_VALUE}){

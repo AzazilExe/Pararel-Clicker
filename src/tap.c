@@ -67,7 +67,7 @@ void releaseAll(void){
 void command(char *line){
  int i,u,v;
  int fields=sscanf(line+1,"%d %d %d",&i,&u,&v);
- if(fields<1||i<0||i>=6)return;
+ if(fields<1||i<0)return;
  if(line[0]=='U'){if(i==active)releaseAll();return;}
  if(!gen||!hold.owner||fields!=3||u<0||u>100000||v<0||v>100000)return;
  if(slots()<0||ids[hold.owner]!=hold.tracking)return;

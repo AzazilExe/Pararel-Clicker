@@ -156,7 +156,7 @@ public class Bridge extends Binder {
  synchronized void command(String[] a)throws Exception{
  if(a[0].equals("S")){releaseTouch();return;}
  if(gen==0||owner<0||a.length<2)return;
- int id=Integer.parseInt(a[1]);if(id<0||id>=6)return;
+ int id=Integer.parseInt(a[1]);if(id<0)return;
  if(a[0].equals("U")){if(active==id)releaseTouch();return;}
  if(a.length!=4)return;
  if(a[0].equals("M")&&active==id){
