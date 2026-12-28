@@ -4,11 +4,11 @@ final class Variation {
  private final Random rng=new Random();
  int x,y,endX,endY;
  static final int DEFAULT_MS=50;
- static int parseDelay(String text){
+ static int parse(String text,int min){
   try{
    int ms=Integer.parseInt(text);
-   return Math.max(5,ms);
-  }catch(NumberFormatException invalid){return 5;}
+   return Math.max(min,ms);
+  }catch(NumberFormatException invalid){return min;}
  }
  long sampleUs(int baseMs){return (baseMs-5)*1000L+500*rng.nextInt(21);}
  void shift(int radius){

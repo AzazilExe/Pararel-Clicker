@@ -119,14 +119,14 @@ public class Main extends Activity {
   });
   return input;
  }
- static int normalizeMs(EditText input){
+ static int normalize(EditText input,int min){
   String text=input.getText().toString();
-  int ms=Variation.parseDelay(text);
+  int ms=Variation.parse(text,min);
   if(!text.equals(String.valueOf(ms)))input.setText(String.valueOf(ms));
   return ms;
  }
  void saveInput(EditText input,String key){
-  int ms=normalizeMs(input);
+  int ms=normalize(input,5);
   if(defaultMs(this,key)!=ms)getSharedPreferences("defaults",0).edit().putInt(key,ms).apply();
  }
  void saveDefaults(){

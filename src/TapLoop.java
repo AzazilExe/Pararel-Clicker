@@ -7,11 +7,12 @@ final class TapLoop {
  int epoch;
  TapLoop(Sink sink){this.sink=sink;clock.setKeepAliveTime(10,TimeUnit.SECONDS);clock.allowCoreThreadTimeOut(true);}
  static final class Target {
-  final int id,radius,w,h,rotation,delayMs,durationMs;
+  final int id,radius,w,h,rotation,delayMs,durationMs,repeat;
   final String up;
   final double cx,cy;
   final Variation random=new Variation();
-  Target(int id,int radius,double cx,double cy,int w,int h,int rotation,int delayMs,int durationMs){
+  Target(int id,int radius,double cx,double cy,int w,int h,int rotation,int delayMs,int durationMs,int repeat){
+   this.repeat=repeat;
    this.durationMs=durationMs;
    this.delayMs=delayMs;
    this.id=id;up="U "+id+"\n";this.radius=radius;this.cx=cx;this.cy=cy;this.w=w;this.h=h;this.rotation=rotation;
@@ -29,9 +30,9 @@ final class TapLoop {
  }
  synchronized void start(Target[] targets){
   int session=++epoch;
-  if(targets.length>0)clock.schedule(()->press(targets,0,session),100,TimeUnit.MILLISECONDS);
+  if(targets.length>0)clock.execute(()->press(targets,0,session,1));
  }
- synchronized void press(Target[] targets,int index,int session){
+ synchronized void press(Target[] targets,int index,int session,int click){
   if(epoch!=session)return;
   Target t=targets[index];
   Variation o=t.random;
@@ -40,14 +41,16 @@ final class TapLoop {
   sink.send("D "+t.id+t.point(o.x,o.y)+"\n");
   String move="M "+t.id+t.point(o.endX,o.endY)+"\n";
   clock.schedule(()->move(session,move),durationUs/2,TimeUnit.MICROSECONDS);
-  clock.schedule(()->lift(targets,index,session),durationUs,TimeUnit.MICROSECONDS);
+  clock.schedule(()->lift(targets,index,session,click),durationUs,TimeUnit.MICROSECONDS);
  }
  synchronized void move(int session,String command){if(epoch==session)sink.send(command);}
- synchronized void lift(Target[] targets,int index,int session){
+ synchronized void lift(Target[] targets,int index,int session,int click){
   if(epoch!=session)return;
   Target t=targets[index];
   sink.send(t.up);
-  clock.schedule(()->press(targets,(index+1)%targets.length,session),t.random.sampleUs(t.delayMs),TimeUnit.MICROSECONDS);
+  boolean more=click<t.repeat;
+  int next=more?index:(index+1)%targets.length;
+  clock.schedule(()->press(targets,next,session,more?click+1:1),t.random.sampleUs(t.delayMs),TimeUnit.MICROSECONDS);
  }
  synchronized void stop(){epoch++;clock.getQueue().clear();sink.send("S\n");}
  synchronized void close(){epoch++;clock.shutdownNow();}

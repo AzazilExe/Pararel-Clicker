@@ -61,7 +61,7 @@ public class Tap extends Service {
  started=true;
  if(i!=null&&i.getBooleanExtra("shizuku",false)){
  try{
- args=new Shizuku.UserServiceArgs(new ComponentName(this,Bridge.class)).daemon(false).processNameSuffix("touch").version(67);
+ args=new Shizuku.UserServiceArgs(new ComponentName(this,Bridge.class)).daemon(false).processNameSuffix("touch").version(69);
  Shizuku.bindUserService(args,link);
  h.postDelayed(()->{if(!ready&&!closed){toast("Shizuku did not respond");stopSelf();}},15000);
  }catch(Throwable e){toast("Start Shizuku and allow Pararel Clicker");stopSelf();}
@@ -159,19 +159,20 @@ public class Tap extends Service {
  int panelWidth(){return Math.min(BAR_WIDTH,(int)(screen.x/getResources().getDisplayMetrics().density)-8);}
  int modeWidth(){return dp(Math.min(84,Math.max(48,panelWidth()-128)));}
  int editPanelWidth(){return modeWidth()+dp(48)+2*dp(6)+4*dp(2);}
- EditText delayField,durationField;
+ EditText delayField,durationField,repeatField;
  String timingTag;
  void commitField(EditText field,String key){
-  int value=Main.normalizeMs(field);
+  int value=Main.normalize(field,5);
   if(value==Main.defaultMs(this,key))prefs.remove(key+timingTag);
   else prefs.putInt(key+timingTag,value);
  }
  void finishInput(){
  if(delayField==null)return;
  commitField(delayField,"delay");commitField(durationField,"duration");
+ prefs.putInt("repeat"+timingTag,Main.normalize(repeatField,1));
  lp(panel).softInputMode=0;
  getSystemService(android.view.inputmethod.InputMethodManager.class).hideSoftInputFromWindow(delayField.getWindowToken(),0);
- delayField.clearFocus();durationField.clearFocus();delayField=null;durationField=null;
+ delayField.clearFocus();durationField.clearFocus();repeatField.clearFocus();delayField=durationField=repeatField=null;
  lp(panel).flags|=LayoutParams.FLAG_NOT_FOCUSABLE;
  }
  void layout(int rows){
@@ -255,7 +256,7 @@ public class Tap extends Service {
  for(String k:prefs.keySet())editor.putInt(k,prefs.getInt(k));
  editor.apply();toolbar();toast("Saved to slot "+slot);
  }
- static final java.util.regex.Pattern PROFILE_KEY=java.util.regex.Pattern.compile("count|widthhold|(?:delay|duration)aim[2-6]?|[PL](bar|hold|aim[2-6]?)[xy]");
+ static final java.util.regex.Pattern PROFILE_KEY=java.util.regex.Pattern.compile("count|widthhold|(?:delay|duration|repeat)aim[2-6]?|[PL](bar|hold|aim[2-6]?)[xy]");
  void load(SharedPreferences file){
  prefs.clear();
  for(java.util.Map.Entry<String,?> e:file.getAll().entrySet())
@@ -263,7 +264,7 @@ public class Tap extends Service {
  }
  void resetButton(View v){
  String tag=v.getTag().toString();
- prefs.remove("delay"+tag);prefs.remove("duration"+tag);
+ prefs.remove("delay"+tag);prefs.remove("duration"+tag);prefs.remove("repeat"+tag);
  prefs.remove("P"+tag+"x");prefs.remove("P"+tag+"y");
  prefs.remove("L"+tag+"x");prefs.remove("L"+tag+"y");
  }
@@ -321,36 +322,38 @@ public class Tap extends Service {
  int ms=prefs.getInt(key+v.getTag(),0);
  return ms>=5?ms:Main.defaultMs(this,key);
  }
+ int repeatFor(View v){return Math.max(1,prefs.getInt("repeat"+v.getTag(),1));}
  void choose(View v){
  if(v==hold){
  layout(2);
  backRow("Hold",b->toolbar());diameterSlider();return;
  }
- layout(3);
+ layout(4);
  timingTag=v.getTag().toString();
  backRow("Target "+((TextView)v).getText(),b->toolbar());
- delayField=timeField("Delay",timingFor(v,"delay"),true);
- durationField=timeField("Press",timingFor(v,"duration"),false);
+ delayField=numberField("Delay",timingFor(v,"delay"),false);
+ durationField=numberField("Press",timingFor(v,"duration"),false);
+ repeatField=numberField("Repeat",repeatFor(v),true);
  LayoutParams p=lp(panel);p.flags&=~LayoutParams.FLAG_NOT_FOCUSABLE;
  p.softInputMode=LayoutParams.SOFT_INPUT_ADJUST_PAN|LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE;
  wm.updateViewLayout(panel,p);delayField.requestFocus();
  }
- EditText timeField(String title,int value,boolean first){
+ EditText numberField(String title,int value,boolean repeat){
  EditText input=new EditText(this);
  LinearLayout r=cardRow();
  cell(r,label(title,14),1);
  input.setSingleLine(true);input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
- input.setImeOptions((first?android.view.inputmethod.EditorInfo.IME_ACTION_NEXT:android.view.inputmethod.EditorInfo.IME_ACTION_DONE)|android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+ input.setImeOptions((!repeat?android.view.inputmethod.EditorInfo.IME_ACTION_NEXT:android.view.inputmethod.EditorInfo.IME_ACTION_DONE)|android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
  input.setTextColor(Style.accent);input.setTextSize(16);input.setGravity(Gravity.CENTER);
  input.setSelectAllOnFocus(true);input.setText(String.valueOf(value));
- input.setContentDescription(title+" in milliseconds, minimum 5");
+ input.setContentDescription(repeat?"Repeat clicks, minimum 1":title+" in milliseconds, minimum 5");
  input.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Style.accent));
- cell(r,input,1.35f);cell(r,label("ms",13),.6f);
- input.setOnFocusChangeListener((v,focused)->{if(!focused)Main.normalizeMs(input);});
+ cell(r,input,1.35f);cell(r,label(repeat?"×":"ms",13),.6f);
+ input.setOnFocusChangeListener((v,focused)->{if(!focused)Main.normalize(input,repeat?1:5);});
  input.setOnEditorActionListener((field,action,event)->{
  if(action!=android.view.inputmethod.EditorInfo.IME_ACTION_DONE&&action!=android.view.inputmethod.EditorInfo.IME_ACTION_NEXT&&(event==null||event.getKeyCode()!=KeyEvent.KEYCODE_ENTER))return false;
  if(event!=null&&event.getAction()!=KeyEvent.ACTION_DOWN)return true;
- if(first)durationField.requestFocus();else toolbar();
+ if(repeat)toolbar();else (input==delayField?durationField:repeatField).requestFocus();
  return true;
  });
  return input;
@@ -381,7 +384,7 @@ public class Tap extends Service {
  if(hitsPanel(v)){toast("Move the panel away from the target");return;}
  
  int radius=Math.max(0,Math.min(v.getWidth(),v.getHeight())/2-Math.max(2,dp(2)));
- points[i]=new TapLoop.Target(i,radius,pos[0]+v.getWidth()/2.0,pos[1]+v.getHeight()/2.0,screen.x,screen.y,rotation,timingFor(v,"delay"),timingFor(v,"duration"));
+ points[i]=new TapLoop.Target(i,radius,pos[0]+v.getWidth()/2.0,pos[1]+v.getHeight()/2.0,screen.x,screen.y,rotation,timingFor(v,"delay"),timingFor(v,"duration"),repeatFor(v));
  }
  down=true;loop.start(points);
  }

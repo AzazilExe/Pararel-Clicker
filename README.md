@@ -1,6 +1,6 @@
 # Pararel Clicker
 
-Source Android ARM64 dari 3.26 AppOps 18 (com.pararelclicker). Workflow mengompilasi Java dan C, membuat APK, memeriksa tanda tangan dan alignment, lalu mengunggah APK ke GitHub Actions.
+Source Android ARM64 dari 3.26 AppOps 20 (com.pararelclicker). Workflow mengompilasi Java dan C, membuat APK, memeriksa tanda tangan dan alignment, lalu mengunggah APK ke GitHub Actions.
 
 ## GitHub Actions
 
@@ -35,14 +35,14 @@ Hasil berada di `build/Pararel-Clicker.apk`. JAR Shizuku di deps disertakan bers
 
 ## Urutan klik
 
-Setiap kali Hold ditekan, urutan dimulai dari target 1 setelah 100 ms. Target berikutnya ditekan setelah target aktif dilepas dan jeda target tersebut selesai. Setelah target terakhir, urutan kembali ke 1. Melepas Hold menghentikan urutan.
+Setiap kali Hold ditekan, urutan langsung dimulai dari target 1. Target berikutnya ditekan setelah target aktif dilepas dan jeda target tersebut selesai. Setelah target terakhir, urutan kembali ke 1. Melepas Hold menghentikan urutan.
 
 ## Pengaturan overlay
 
 Hanya ada satu Hold. Geser untuk memindahkan, ketuk untuk mengatur diameter 24–96 dp dengan langkah 2 dp. Diameter awal 64 dp. Tombol − dan + mengatur 0–6 target dengan diameter tetap 48 dp.
 
-Di aplikasi, atur Click delay dan Press duration dengan dua input angka bulat minimal 5 ms. Nilai kosong atau di bawah 5 otomatis menjadi 5 ms saat selesai mengedit di aplikasi maupun overlay. Tekan Next lalu Done untuk menyimpan. Keduanya mulai dari 50 ms. Nilai diacak secara terpisah ±5 ms untuk setiap sentuhan. Delay dihitung sejak sentuhan dilepas. Jeda awal Hold tetap 100 ms.
+Di aplikasi, atur Click delay dan Press duration dengan dua input angka bulat minimal 5 ms. Nilai kosong atau di bawah 5 otomatis menjadi 5 ms saat selesai mengedit di aplikasi maupun overlay. Tekan Next lalu Done untuk menyimpan. Keduanya mulai dari 50 ms. Nilai diacak secara terpisah ±5 ms untuk setiap sentuhan. Delay dihitung sejak sentuhan dilepas.
 
-Di mode Edit, ketuk target bernomor untuk mengisi Delay dan Press dalam milidetik, minimal 5. Tekan Done pada keyboard atau Back di overlay. Nilai yang sama dengan pengaturan aplikasi kembali mengikuti nilai bawaan. Perubahan berlaku saat Hold berikutnya.
+Di mode Edit, ketuk target bernomor untuk mengisi Delay dan Press dalam milidetik, minimal 5. Repeat menentukan jumlah klik per target per putaran (default dan minimum 1). Delay berlaku setiap kali klik dilepas, termasuk antarulangan. Repeat disimpan dalam profil. Tekan Done pada keyboard atau Back di overlay. Nilai yang sama dengan pengaturan aplikasi kembali mengikuti nilai bawaan. Perubahan berlaku saat Hold berikutnya.
 
 Gunakan Save dan Load untuk menyimpan atau memulihkan posisi, ukuran Hold dan pengaturan waktu khusus tiap target. Saat membuka profil lama hanya Hold pertama beserta targetnya yang dimuat. Jika menyimpan ulang ke slot itu, data Hold lain dalam slot akan tergantikan.

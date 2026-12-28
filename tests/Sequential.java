@@ -6,7 +6,7 @@ class Sequential {
  List<String> trace=new ArrayList<>();
  TapLoop loop=new TapLoop(trace::add);
  TapLoop.Target[] targets=new TapLoop.Target[6];
- for(int i=0;i<6;i++)targets[i]=new TapLoop.Target(i,35,200+i*90,400,1080,2400,0,5+i*18,25+i*5);
+ for(int i=0;i<6;i++)targets[i]=new TapLoop.Target(i,35,200+i*90,400,1080,2400,0,5+i*18,25+i*5,1);
  try{
  for(int n=0;n<=6;n++){
  trace.clear();
@@ -28,12 +28,25 @@ class Sequential {
  assert n==0?presses==0:presses>=n*2;
  System.out.println(n+" targets, "+presses+" sequential presses");
  }
- trace.clear();loop.start(targets);Thread.sleep(10);loop.stop();Thread.sleep(150);
- assert trace.size()==1&&trace.get(0).startsWith("S");
+ trace.clear();loop.start(targets);
+ loop.clock.submit(()->{}).get();
+ loop.stop();int stopped=trace.size();Thread.sleep(150);
+ assert trace.get(0).startsWith("D 0 ") && trace.get(stopped-1).startsWith("S") && trace.size()==stopped;
+ assert Variation.parse("0",1)==1 && Variation.parse("",1)==1 && Variation.parse("3",1)==3;
+ TapLoop.Target[] pair={new TapLoop.Target(0,5,90,90,500,500,0,10,10,3),
+                        new TapLoop.Target(1,5,180,180,500,500,0,10,10,2)};
+ trace.clear();loop.start(pair);Thread.sleep(600);loop.stop();
+ int clicks=0;
+ for(String event:trace)if(event.startsWith("D ")){
+  assert event.charAt(2)=="00011".charAt(clicks%5);
+  clicks++;
+ }
+ assert clicks>=10;
+ System.out.println("Repeat 3+2 passed: "+clicks);
  }finally{loop.close();}
- for(String invalid:new String[]{"","0","1","2","3","4","-5","5.5","abc","2147483648"})assert Variation.parseDelay(invalid)==5;
+ for(String invalid:new String[]{"","0","1","2","3","4","-5","5.5","abc","2147483648"})assert Variation.parse(invalid,5)==5;
  for(int base:new int[]{5,6,17,40,Variation.DEFAULT_MS,99,100,125,1000,Integer.MAX_VALUE}){
- assert Variation.parseDelay(""+base)==base;
+ assert Variation.parse(""+base,5)==base;
  long min=(base-5L)*1000,max=(base+5L)*1000;
  boolean[] times=new boolean[21],durations=new boolean[21];
  for(int k=0;k<100000;k++){
