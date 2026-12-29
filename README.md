@@ -1,6 +1,6 @@
 # Pararel Clicker
 
-Source Android ARM64 dari 3.26 AppOps 21 (com.pararelclicker). Workflow mengompilasi Java dan C, membuat APK, memeriksa tanda tangan dan alignment, lalu mengunggah APK ke GitHub Actions.
+Source Android ARM64 dari 3.26 AppOps 22 (com.pararelclicker). Workflow mengompilasi Java dan C, membuat APK, memeriksa tanda tangan dan alignment, lalu mengunggah APK ke GitHub Actions.
 
 ## GitHub Actions
 
@@ -41,7 +41,7 @@ Setiap kali Hold ditekan, urutan langsung dimulai dari target 1. Target berikutn
 
 Hanya ada satu Hold. Geser untuk memindahkan, ketuk untuk mengatur diameter 24–96 dp dengan langkah 2 dp. Diameter awal 64 dp. Tombol − dan + mengatur jumlah target tanpa batas tetap dari aplikasi. Target baru muncul di tengah layar dengan diameter 48 dp. Jika ditambahkan berturut-turut, target akan bertumpuk sampai digeser.
 
-Di aplikasi, atur Click delay dan Press duration dengan dua input angka bulat minimal 5 ms. Nilai kosong atau di bawah 5 otomatis menjadi 5 ms saat selesai mengedit di aplikasi maupun overlay. Tekan Next lalu Done untuk menyimpan. Keduanya mulai dari 50 ms. Nilai diacak secara terpisah ±5 ms untuk setiap sentuhan. Delay dihitung sejak sentuhan dilepas.
+Di aplikasi, atur Click delay dan Press duration dengan dua input angka bulat minimal 5 ms. Nilai kosong atau di bawah 5 otomatis menjadi 5 ms saat selesai mengedit di aplikasi maupun overlay. Tekan Next lalu Done untuk menyimpan. Click delay bawaan 50 ms dan Press duration bawaan 25 ms. Nilai diacak secara terpisah ±5 ms untuk setiap sentuhan. Delay dihitung sejak sentuhan dilepas.
 
 Di mode Edit, ketuk target bernomor untuk mengisi Delay dan Press dalam milidetik, minimal 5. Repeat menentukan jumlah klik per target per putaran (default dan minimum 1). Delay berlaku setiap kali klik dilepas, termasuk antarulangan. Repeat disimpan dalam profil. Tekan Done pada keyboard atau Back di overlay. Nilai yang sama dengan pengaturan aplikasi kembali mengikuti nilai bawaan. Perubahan berlaku saat Hold berikutnya.
 

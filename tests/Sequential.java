@@ -2,7 +2,8 @@ package com.pararelclicker;
 import java.util.*;
 class Sequential {
  public static void main(String[] args)throws Exception{
- assert Variation.DEFAULT_MS==50;
+ assert Variation.defaultMs("delay")==50;
+ assert Variation.defaultMs("duration")==25;
  List<String> trace=new ArrayList<>();
  TapLoop loop=new TapLoop(trace::add);
  TapLoop.Target[] targets=new TapLoop.Target[6];
@@ -55,7 +56,7 @@ class Sequential {
  System.out.println("12 targets passed: "+seen);
  }finally{loop.close();}
  for(String invalid:new String[]{"","0","1","2","3","4","-5","5.5","abc","2147483648"})assert Variation.parse(invalid,5)==5;
- for(int base:new int[]{5,6,17,40,Variation.DEFAULT_MS,99,100,125,1000,Integer.MAX_VALUE}){
+ for(int base:new int[]{5,6,17,40,Variation.defaultMs("delay"),Variation.defaultMs("duration"),99,100,125,1000,Integer.MAX_VALUE}){
  assert Variation.parse(""+base,5)==base;
  long min=(base-5L)*1000,max=(base+5L)*1000;
  boolean[] times=new boolean[21],durations=new boolean[21];

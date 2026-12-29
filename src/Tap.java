@@ -61,7 +61,7 @@ public class Tap extends Service {
  started=true;
  if(i!=null&&i.getBooleanExtra("shizuku",false)){
  try{
- args=new Shizuku.UserServiceArgs(new ComponentName(this,Bridge.class)).daemon(false).processNameSuffix("touch").version(70);
+ args=new Shizuku.UserServiceArgs(new ComponentName(this,Bridge.class)).daemon(false).processNameSuffix("touch").version(71);
  Shizuku.bindUserService(args,link);
  h.postDelayed(()->{if(!ready&&!closed){toast("Shizuku did not respond");stopSelf();}},15000);
  }catch(Throwable e){toast("Start Shizuku and allow Pararel Clicker");stopSelf();}

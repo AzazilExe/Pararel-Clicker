@@ -80,7 +80,7 @@ public class Main extends Activity {
   durationInput=timingCard(root,"Press duration","duration");
  }
  static int defaultMs(Context context,String key){
-  return context.getSharedPreferences("defaults",0).getInt(key,Variation.DEFAULT_MS);
+  return context.getSharedPreferences("defaults",0).getInt(key,Variation.defaultMs(key));
  }
  EditText delayInput,durationInput;
  EditText timingCard(LinearLayout root,String title,String key){

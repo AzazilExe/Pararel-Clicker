@@ -3,7 +3,7 @@ import java.util.Random;
 final class Variation {
  private final Random rng=new Random();
  int x,y,endX,endY;
- static final int DEFAULT_MS=50;
+ static int defaultMs(String key){return "duration".equals(key)?25:50;}
  static int parse(String text,int min){
   try{
    int ms=Integer.parseInt(text);
